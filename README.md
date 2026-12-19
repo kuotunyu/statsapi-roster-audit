@@ -10,6 +10,7 @@
   <img alt="python" src="https://img.shields.io/badge/python-3.10%E2%80%933.14-blue">
   <img alt="dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="https://doi.org/10.5281/zenodo.25421951"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.25421951.svg"></a>
 </p>
 
 <p align="center">
@@ -216,7 +217,9 @@ repository; the numbers above are reported for context.
 
 ## Citing
 
-See [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button uses it.
+Archived on Zenodo: [10.5281/zenodo.25421951](https://doi.org/10.5281/zenodo.25421951) (all versions; v0.1.0 is
+[10.5281/zenodo.25421952](https://doi.org/10.5281/zenodo.25421952)). See [`CITATION.cff`](CITATION.cff); GitHub's
+"Cite this repository" button uses it.
 
 ## License and data notices
 

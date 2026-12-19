@@ -4,6 +4,7 @@ title: "statsapi-roster-audit: offline reconciliation checks for MLB active rost
 authors:
   - name: "The statsapi-roster-audit authors"
 version: 0.1.0
+doi: 10.5281/zenodo.25421951
 date-released: 2026-12-19
 license: MIT
 repository-code: "https://github.com/kuotunyu/statsapi-roster-audit"
