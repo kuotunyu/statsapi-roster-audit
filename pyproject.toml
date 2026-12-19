@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Offline reconciliation checks for MLB active rosters rebuilt after the fact with the Stats API date= parameter"
 readme = "README.md"
 license = {text = "MIT"}
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = []
 keywords = ["baseball", "mlb", "statsapi", "data-quality", "reconciliation"]
 classifiers = [

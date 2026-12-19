@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml/badge.svg"></a>
-  <img alt="python" src="https://img.shields.io/badge/python-3.9%E2%80%933.13-blue">
+  <img alt="python" src="https://img.shields.io/badge/python-3.10%E2%80%933.14-blue">
   <img alt="dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
@@ -33,7 +33,7 @@ small checks you can run on data you fetch yourself. **It ships no MLB data.**
 pip install git+https://github.com/kuotunyu/statsapi-roster-audit
 ```
 
-The import name is `rosteraudit`. Python 3.9+, standard library only.
+The import name is `rosteraudit`. Python 3.10+, standard library only.
 
 ## How it fits in your pipeline
 
