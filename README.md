@@ -12,7 +12,7 @@ you can run on data you fetch yourself. **It ships no MLB data.**
 ## Install
 
 ```
-pip install git+https://github.com/<owner>/statsapi-roster-audit
+pip install git+https://github.com/kuotunyu/statsapi-roster-audit
 ```
 
 The import name is `rosteraudit`. Python 3.8+, no dependencies.
