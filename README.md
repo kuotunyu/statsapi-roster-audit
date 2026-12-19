@@ -6,14 +6,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml/badge.svg"></a>
+  <a href="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml/badge.svg?branch=main"></a>
   <img alt="python" src="https://img.shields.io/badge/python-3.10%E2%80%933.14-blue">
   <img alt="dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
 <p align="center">
-  <img src="docs/media/exact-cap.gif" width="720" alt="Animation: a roster at exactly 26 hides one stale player and one missing player">
+  <img src="docs/media/same-day-in-out.gif" width="720" alt="Animation: activated and optioned on the same day; effectiveDate separates true pairs from false ones">
 </p>
 
 Backtests and analyses often call `teams/{id}/roster?rosterType=active&date=YYYY-MM-DD` to get
@@ -40,7 +40,7 @@ The import name is `rosteraudit`. Python 3.10+, standard library only.
 You fetch; the package only compares. Nothing here calls the network.
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph fetch["Your code (you fetch, you comply with MLBAM terms)"]
         R["date= active roster"]
         T["transactions<br/>date + effectiveDate"]
@@ -149,10 +149,17 @@ python -m unittest discover -s tests -v
 
 Rendered with [Manim](https://www.manim.community/) from [`docs/animations/scenes.py`](docs/animations/scenes.py). All players are invented.
 
-| A full roster can hide two errors | Same day, two answers | Same filing date, different effect |
-|:---:|:---:|:---:|
-| <img src="docs/media/exact-cap.gif" width="260" alt="exact cap animation"> | <img src="docs/media/snapshot-vs-lookup.gif" width="260" alt="snapshot versus date lookup animation"> | <img src="docs/media/same-day-in-out.gif" width="260" alt="same-day in and out animation"> |
-| One stale player plus one missing player still counts 26. | A snapshot saved on the day and a later `date=` lookup disagree. | `effectiveDate` separates true same-day pairs from rows merely filed together. |
+**1. A full roster can hide two errors.** One stale player plus one missing player still counts 26.
+
+<p align="center"><img src="docs/media/exact-cap.gif" width="720" alt="exact cap animation"></p>
+
+**2. Same day, two answers.** A snapshot saved on the day and a later `date=` lookup disagree.
+
+<p align="center"><img src="docs/media/snapshot-vs-lookup.gif" width="720" alt="snapshot versus date lookup animation"></p>
+
+**3. Same filing date, different effect.** `effectiveDate` separates true same-day pairs from rows merely filed together.
+
+<p align="center"><img src="docs/media/same-day-in-out.gif" width="720" alt="same-day in and out animation"></p>
 
 To re-render: `pip install manim`, then `manim -qm docs/animations/scenes.py SameDayInOut`.
 
