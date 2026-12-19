@@ -4,9 +4,11 @@ The checks flag discrepancies for human review. They do not decide what the "tru
 was, and they do not fetch anything.
 """
 import datetime
+import re
 from collections import defaultdict
 
 FINAL_STATES = ("Final", "Completed Early")
+_ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
 def _as_date(date):
@@ -17,6 +19,8 @@ def _as_date(date):
         return date
     if not isinstance(date, str):
         raise TypeError("date must be a 'YYYY-MM-DD' string or datetime.date, got %r" % (date,))
+    if not _ISO_DAY.match(date):
+        raise ValueError("date must start with 'YYYY-MM-DD', got %r" % (date,))
     return datetime.date.fromisoformat(date[:10])
 
 
