@@ -1,13 +1,31 @@
-# statsapi-roster-audit
+<h1 align="center">statsapi-roster-audit</h1>
 
-Offline checks for one risky assumption: that an MLB active roster rebuilt **after the fact**
-with the Stats API `teams/{id}/roster?rosterType=active&date=YYYY-MM-DD` matches the roster as it
-actually stood that day.
+<p align="center">
+  <b>Is the roster you rebuilt for "day X" really the roster of day X?</b><br>
+  Offline, dependency-free checks for MLB active rosters rebuilt after the fact with the Stats API <code>date=</code> parameter.
+</p>
 
-In a 2024–2026 audit that compared those rebuilt rosters with archived snapshots of the same
-endpoint and with who actually played, we found several kinds of disagreement; two of them rest
-on single-player cases. This package turns those patterns into small, dependency-free checks
-you can run on data you fetch yourself. **It ships no MLB data.**
+<p align="center">
+  <a href="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/kuotunyu/statsapi-roster-audit/actions/workflows/tests.yml/badge.svg"></a>
+  <img alt="python" src="https://img.shields.io/badge/python-3.9%E2%80%933.13-blue">
+  <img alt="dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
+
+<p align="center">
+  <img src="docs/media/exact-cap.gif" width="720" alt="Animation: a roster at exactly 26 hides one stale player and one missing player">
+</p>
+
+Backtests and analyses often call `teams/{id}/roster?rosterType=active&date=YYYY-MM-DD` to get
+"the roster on day X". In a 2024–2026 audit that compared those rebuilt rosters with archived
+snapshots of the same endpoint and with who actually played, we found several kinds of
+disagreement; two of them rest on single-player cases. This package turns those patterns into
+small checks you can run on data you fetch yourself. **It ships no MLB data.**
+
+## Contents
+
+- [Install](#install) · [How it fits in your pipeline](#how-it-fits-in-your-pipeline) · [What it checks](#what-it-checks) · [Quick start](#quick-start)
+- [Three ideas in three animations](#three-ideas-in-three-animations) · [What we found](#what-we-found-summary) · [Practical advice](#practical-advice) · [License and data notices](#license-and-data-notices)
 
 ## Install
 
@@ -15,7 +33,83 @@ you can run on data you fetch yourself. **It ships no MLB data.**
 pip install git+https://github.com/kuotunyu/statsapi-roster-audit
 ```
 
-The import name is `rosteraudit`. Python 3.8+, no dependencies.
+The import name is `rosteraudit`. Python 3.9+, standard library only.
+
+## How it fits in your pipeline
+
+You fetch; the package only compares. Nothing here calls the network.
+
+```mermaid
+flowchart LR
+    subgraph fetch["Your code (you fetch, you comply with MLBAM terms)"]
+        R["date= active roster"]
+        T["transactions<br/>date + effectiveDate"]
+        S["schedule"]
+        B["boxscore stats<br/>who actually played"]
+    end
+    subgraph pkg["rosteraudit (offline, pure functions)"]
+        C["classify_transaction"]
+        SD["same_day_in_out"]
+        DG["dedupe_games"]
+        RA["roster_vs_appearances"]
+        CF["capacity_flags"]
+        NW["number_change_watch"]
+    end
+    T --> C --> SD
+    T --> NW
+    S --> DG --> B
+    R --> RA
+    B --> RA
+    R --> CF
+    SD --> Q
+    RA --> Q
+    CF --> Q
+    NW --> Q
+    Q[["review queue<br/>flags, not fixes"]] --> H(("human<br/>review"))
+```
+
+A typical backtest step, and where the checks sit:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant BT as Your backtest
+    participant API as Stats API
+    participant RA as rosteraudit
+    participant RV as Reviewer
+    BT->>API: roster?rosterType=active&date=X (fetched months later)
+    API-->>BT: 26 names
+    BT->>API: transactions, schedule, boxscores
+    API-->>BT: raw rows
+    BT->>RA: dedupe_games(schedule)
+    BT->>RA: same_day_in_out(transactions, clubs)
+    BT->>RA: roster_vs_appearances(roster, played, moved_out)
+    BT->>RA: capacity_flags(len(roster), X)
+    RA-->>BT: missing / residual / exact_cap / pairs
+    alt any flag raised
+        BT->>RV: send team-day for review
+        RV-->>BT: keep, correct, or drop the day
+    else no flags
+        BT->>BT: use roster, record fetch time
+    end
+```
+
+How to read one team-day:
+
+```mermaid
+flowchart TD
+    A([team-day X]) --> B{"anyone played but<br/>not on the date roster?"}
+    B -- yes --> M["missing: review"]
+    B -- no --> C{"anyone listed whose latest<br/>move before X was out?"}
+    C -- yes --> D{"did they also play on X?"}
+    D -- yes --> W["residual_and_appeared:<br/>your out list is probably wrong"]
+    D -- no --> RS["residual: review"]
+    C -- no --> E{"size vs cap"}
+    E -- over --> O["over: review"]
+    E -- short --> SH["short: review"]
+    E -- exactly at cap --> X["NOT a pass:<br/>errors can cancel out"]
+    M & RS & O & SH & X --> Q[["review queue"]]
+```
 
 ## What it checks
 
@@ -49,6 +143,33 @@ Run the tests (synthetic data only):
 
 ```
 python -m unittest discover -s tests -v
+```
+
+## Three ideas in three animations
+
+Rendered with [Manim](https://www.manim.community/) from [`docs/animations/scenes.py`](docs/animations/scenes.py). All players are invented.
+
+| A full roster can hide two errors | Same day, two answers | Same filing date, different effect |
+|:---:|:---:|:---:|
+| <img src="docs/media/exact-cap.gif" width="260" alt="exact cap animation"> | <img src="docs/media/snapshot-vs-lookup.gif" width="260" alt="snapshot versus date lookup animation"> | <img src="docs/media/same-day-in-out.gif" width="260" alt="same-day in and out animation"> |
+| One stale player plus one missing player still counts 26. | A snapshot saved on the day and a later `date=` lookup disagree. | `effectiveDate` separates true same-day pairs from rows merely filed together. |
+
+To re-render: `pip install manim`, then `manim -qm docs/animations/scenes.py SameDayInOut`.
+
+## End-to-end example
+
+[`examples/synthetic_team_day.py`](examples/synthetic_team_day.py) runs every check on one invented team-day:
+
+```
+== same-day in/out ==
+  7001 SC+OPT  kinds=['in', 'out'] net=out same_effective=True
+  7002 CU+OPT  kinds=['in', 'out'] net=out same_effective=False
+
+== team-day 2025-06-09 ==
+  capacity: {'cap': 26, 'short': 0, 'over': 0, 'exact_cap': True}
+  reconcile: {'missing': [7005], 'residual': [7001], 'residual_and_appeared': []}
+
+The roster is exactly at the cap, yet it hides one stale and one missing player.
 ```
 
 ## What we found (summary)
@@ -85,6 +206,10 @@ repository; the numbers above are reported for context.
    fixed rule, filter by `gameType`, and handle resumed games separately.
 4. In backtests, record when each input was fetched. A date lookup made later is a check, not a
    pre-game input.
+
+## Citing
+
+See [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button uses it.
 
 ## License and data notices
 

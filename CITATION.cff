@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "statsapi-roster-audit: offline reconciliation checks for MLB active rosters rebuilt with the Stats API date= parameter"
+authors:
+  - name: "The statsapi-roster-audit authors"
+version: 0.1.0
+date-released: 2026-12-19
+license: MIT
+repository-code: "https://github.com/kuotunyu/statsapi-roster-audit"
+keywords: [baseball, MLB, "Stats API", "data quality", reconciliation, backtesting]
