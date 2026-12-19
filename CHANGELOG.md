@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 (2026-12-20)
+
+- New input helpers: `appeared_from_boxscore` (who actually played, from game stats) and
+  `moved_out_before` (latest move with the team was out), so the two error-prone inputs of
+  `roster_vs_appearances` no longer have to be built by hand.
+- Checked on one real 2025 team-day: the helpers reproduce the two discrepancies found by hand
+  in the `date=` lookup and give no flags for the same-day pre-game snapshot.
+- 44 unit tests.
+
 ## 0.1.0 (2026-12-19)
 
 First public release.

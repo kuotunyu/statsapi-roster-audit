@@ -213,3 +213,54 @@ def number_change_watch(transactions, team_ids=None):
             continue
         hits[pid].add(tx["date"])
     return {pid: sorted(d) for pid, d in sorted(hits.items())}
+
+
+def appeared_from_boxscore(boxscore):
+    """People who actually played, per team, from one Stats API boxscore response.
+
+    Returns {team_id: sorted person ids} for players whose game stats show
+    gamesPlayed > 0 for batting, pitching or fielding. Season stats and boxscore status
+    are ignored on purpose: status 'A' can be the union of two roster versions.
+    """
+    out = {}
+    for side in ("away", "home"):
+        team = ((boxscore.get("teams") or {}).get(side)) or {}
+        tid = (team.get("team") or {}).get("id")
+        ids = set()
+        for p in (team.get("players") or {}).values():
+            stats = p.get("stats") or {}
+            if any((stats.get(k) or {}).get("gamesPlayed", 0) for k in ("batting", "pitching", "fielding")):
+                pid = (p.get("person") or {}).get("id")
+                if pid is not None:
+                    ids.add(pid)
+        if tid is not None:
+            out[tid] = sorted(ids)
+    return out
+
+
+def moved_out_before(transactions, team_id, date):
+    """People whose most recent roster move with `team_id`, effective on or before `date`,
+    was a move out (option, outright, designation, IL placement).
+
+    Uses `classify_transaction`; moves are ordered by effectiveDate (falling back to the
+    filing date), then by input order. Rows classified None are ignored, so a trade or
+    release does not count either way; handle those yourself if they matter. The result
+    is the `out_ids` argument for `roster_vs_appearances`.
+    """
+    day = _as_date(date)
+    latest = {}
+    for i, tx in enumerate(transactions):
+        kind = classify_transaction(tx)
+        pid = (tx.get("person") or {}).get("id")
+        if kind is None or pid is None or _team(tx, kind, {team_id}) != team_id:
+            continue
+        when = tx.get("effectiveDate") or tx.get("date")
+        if not when or not _ISO_DAY.match(str(when)):
+            continue
+        eff = datetime.date.fromisoformat(str(when)[:10])
+        if eff > day:
+            continue
+        key = (eff, i)
+        if pid not in latest or key >= latest[pid][0]:
+            latest[pid] = (key, kind)
+    return sorted(pid for pid, (_, kind) in latest.items() if kind == "out")

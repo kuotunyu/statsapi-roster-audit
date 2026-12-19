@@ -2,8 +2,9 @@
 
 Run from the repository root:  python examples/synthetic_team_day.py
 """
-from rosteraudit import (capacity_flags, classify_transaction, dedupe_games, number_change_watch,
-                         roster_vs_appearances, same_day_in_out)
+from rosteraudit import (appeared_from_boxscore, capacity_flags, classify_transaction, dedupe_games,
+                         moved_out_before, number_change_watch, roster_vs_appearances,
+                         same_day_in_out)
 
 CLUBS = {9101, 9102}          # invented MLB club ids
 FARM = 9901                   # invented minor-league affiliate
@@ -35,8 +36,10 @@ schedule = {"dates": [
 
 # The date= roster for 2025-06-09 still lists 7001 and has 26 names, but 7005 started and is absent.
 roster = [7001] + list(range(8001, 8026))
-played = [8001, 8002, 8003, 7005]
-moved_out = [7001]   # most recent move before 2025-06-09 was the option on 06-07
+boxscore = {"teams": {"home": {"team": {"id": 9101}, "players": {
+    f"ID{p}": {"person": {"id": p}, "stats": {"batting": {"gamesPlayed": 1}}} for p in (8001, 8002, 8003, 7005)}}}}
+played = appeared_from_boxscore(boxscore)[9101]
+moved_out = moved_out_before(transactions, 9101, "2025-06-09")   # -> [7001]
 
 print("== transactions ==")
 for t in transactions:

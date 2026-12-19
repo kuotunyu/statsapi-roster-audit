@@ -5,10 +5,11 @@ team-day; it is not proof that a player was eligible or ineligible, or that any 
 """
 from .checks import (
     classify_transaction, same_day_in_out, dedupe_games, roster_vs_appearances,
-    capacity_flags, number_change_watch, roster_cap,
+    capacity_flags, number_change_watch, roster_cap, appeared_from_boxscore, moved_out_before,
 )
 
 __all__ = [
     "classify_transaction", "same_day_in_out", "dedupe_games", "roster_vs_appearances",
-    "capacity_flags", "number_change_watch", "roster_cap",
+    "capacity_flags", "number_change_watch", "roster_cap", "appeared_from_boxscore",
+    "moved_out_before",
 ]

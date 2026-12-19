@@ -52,15 +52,18 @@ flowchart TB
         C["classify_transaction"]
         SD["same_day_in_out"]
         DG["dedupe_games"]
+        AB["appeared_from_boxscore"]
+        MO["moved_out_before"]
         RA["roster_vs_appearances"]
         CF["capacity_flags"]
         NW["number_change_watch"]
     end
     T --> C --> SD
     T --> NW
-    S --> DG --> B
+    S --> DG
     R --> RA
-    B --> RA
+    B --> AB --> RA
+    T --> MO --> RA
     R --> CF
     SD --> Q
     RA --> Q
@@ -84,6 +87,7 @@ sequenceDiagram
     API-->>BT: raw rows
     BT->>RA: dedupe_games(schedule)
     BT->>RA: same_day_in_out(transactions, clubs)
+    BT->>RA: appeared_from_boxscore(box), moved_out_before(tx, team, X)
     BT->>RA: roster_vs_appearances(roster, played, moved_out)
     BT->>RA: capacity_flags(len(roster), X)
     RA-->>BT: missing / residual / exact_cap / pairs
@@ -121,6 +125,8 @@ flowchart TD
 | `capacity_flags(size, date, cap=None)` | `short`, `over`, `exact_cap`. The default cap is 26, or 28 in September. | A full roster is **not** a pass: a stale extra player and a missing player can cancel out exactly. The default cap is wrong for October regular-season dates, doubleheader days, pre-Opening-Day rosters and seasons before 2021; pass `cap=` for those. |
 | `dedupe_games(schedule, game_types=None)` | One row per `gamePk`, finished games only, earliest `officialDate` kept. Use `game_types=("R",)` for regular season only. | A postponed or suspended game appears under more than one date, and overlapping query windows repeat games. |
 | `number_change_watch(transactions, team_ids=None)` | People with uniform-number (`NUM`) transactions. | Some players dropped from date rosters after number changes, but most do not (757 of 771 such players in our 2025 data were not missing). Expect a long list with a low hit rate. |
+| `appeared_from_boxscore(boxscore)` | `{team_id: [person ids]}` with game `gamesPlayed > 0` for batting, pitching or fielding. | The `appeared_ids` input, built from game stats rather than boxscore status `A`. |
+| `moved_out_before(transactions, team_id, date)` | People whose latest move with the team, effective on or before `date`, was out. | The `out_ids` input. A player optioned in April and recalled in May is correctly **not** counted. |
 | `classify_transaction(tx)` | `in`, `out` or `None`. | `None` means either a type this package does not cover (trades, releases, claims, signings) or ambiguous wording (`roster status changed by`, `reassigned to the minor leagues`). Keep the two apart. Note that code `DFA` means "elected free agency"; designation for assignment is `DES`. |
 
 All functions take plain dicts shaped like Stats API responses and use only the standard
@@ -131,10 +137,14 @@ library. They do not know the season calendar: restrict inputs to the dates you 
 ```python
 from rosteraudit import roster_vs_appearances, capacity_flags
 
-roster = [...]     # person ids from roster?rosterType=active&date=...
-played = [...]     # person ids with batting/pitching/fielding stats that day (not boxscore status 'A')
-moved_out = [...]  # person ids whose MOST RECENT move before that day was out
-                   # (option, outright, designation, IL placement) with no later recall or activation
+from rosteraudit import appeared_from_boxscore, moved_out_before
+
+roster = [...]          # person ids from roster?rosterType=active&date=2025-06-09
+boxscore = {...}        # game/{gamePk}/boxscore response for that team's game
+transactions = [...]    # transactions response covering the season so far
+
+played = appeared_from_boxscore(boxscore)[team_id]
+moved_out = moved_out_before(transactions, team_id, "2025-06-09")
 
 print(roster_vs_appearances(roster, played, moved_out))
 print(capacity_flags(len(roster), "2025-06-09"))   # pass cap=27 on a doubleheader day
@@ -200,6 +210,11 @@ These are reconciliation results from our own audit, not claims about MLB's syst
 - Duplicate `gamePk`s across dates are a known issue in the community, for example
   [toddrob99/MLB-StatsAPI#137](https://github.com/toddrob99/MLB-StatsAPI/issues/137) and
   [#164](https://github.com/toddrob99/MLB-StatsAPI/issues/164).
+
+**A real-data check.** On one real 2025 team-day, the helpers above flagged exactly the two
+discrepancies we had found by hand in the `date=` lookup (one starter missing, one optioned
+player still listed, at exactly 26), and returned no flags for a roster snapshot saved before
+first pitch that day.
 
 The audit inputs are not included here and the internal checks cannot be rerun from this
 repository; the numbers above are reported for context.
